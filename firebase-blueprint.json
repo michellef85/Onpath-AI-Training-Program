@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Enquiry": {
+      "title": "Enquiry",
+      "description": "A prospective learner or corporate training enquiry submitted through the Applied AI course catalogue.",
+      "type": "object",
+      "properties": {
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the enquirer.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Contact email address of the enquirer.",
+          "minLength": 3,
+          "maxLength": 160,
+          "pattern": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$"
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional phone or WhatsApp contact number.",
+          "maxLength": 40
+        },
+        "organization": {
+          "type": "string",
+          "description": "Optional organization name or job role.",
+          "maxLength": 140
+        },
+        "track": {
+          "type": "string",
+          "enum": ["individual", "corporate"],
+          "description": "Selected programme track."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional questions, preferred dates, or team goals.",
+          "maxLength": 1500
+        },
+        "status": {
+          "type": "string",
+          "enum": ["new", "contacted", "enrolled", "archived"],
+          "description": "Current administrative follow-up status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the enquiry was submitted."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the enquiry status was last updated."
+        }
+      },
+      "required": ["fullName", "email", "track", "status", "createdAt"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized administrator record granting access to view and manage submitted enquiries.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["email", "role"]
+    }
+  },
+  "firestore": {
+    "/enquiries/{enquiryId}": {
+      "schema": { "$ref": "#/entities/Enquiry" },
+      "description": "Course and corporate training enquiries submitted by visitors; readable and manageable exclusively by verified administrators."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator role registry for backend enquiry dashboard access."
+    }
+  }
+}

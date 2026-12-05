@@ -1,0 +1,80 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'michellef85@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.size() >= 3 && email.size() <= 160 && email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    }
+
+    function isValidEnquiry(data) {
+      return data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && isValidEmail(data.email)
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 40))
+        && (!('organization' in data) || (data.organization is string && data.organization.size() <= 140))
+        && data.track in ['individual', 'corporate']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1500))
+        && data.status in ['new', 'contacted', 'enrolled', 'archived']
+        && data.createdAt is timestamp;
+    }
+
+    match /enquiries/{enquiryId} {
+      // Strictly isolate PII: only verified admin can read or list enquiries
+      allow get: if isValidId(enquiryId) && isAdmin();
+      allow list: if isAdmin();
+
+      // Visitors can submit an enquiry with strict schema validation and server timestamp
+      allow create: if isValidId(enquiryId)
+        && isValidEnquiry(incoming())
+        && incoming().keys().hasAll(['fullName', 'email', 'track', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['fullName', 'email', 'phone', 'organization', 'track', 'notes', 'status', 'createdAt'])
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+
+      // Only verified admin can update follow-up status; core submission fields are immutable
+      allow update: if isValidId(enquiryId)
+        && isAdmin()
+        && isValidEnquiry(incoming())
+        && incoming().keys().hasOnly(['fullName', 'email', 'phone', 'organization', 'track', 'notes', 'status', 'createdAt', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt is timestamp
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(enquiryId) && isAdmin();
+    }
+
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isSignedIn() && request.auth.uid == adminId;
+      allow list: if false;
+      allow create, update, delete: if false;
+    }
+  }
+}

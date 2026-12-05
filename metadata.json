@@ -1,0 +1,6 @@
+{
+  "name": "OnPath Applied AI — Course Catalogue",
+  "description": "An 8-week executive and practitioner course catalogue for Applied Artificial Intelligence by OnPath Learning Solutions, featuring module breakdowns, key learning outcomes, and bespoke AI visual plates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
